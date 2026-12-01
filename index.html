@@ -113,6 +113,8 @@ body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Ro
           <div><div class="l">Total added</div><div class="v" id="wadded">—</div></div>
           <div><div class="l">Owed</div><div class="v" id="wowed">—</div></div>
         </div>
+        <p class="cap" style="margin:14px 0 8px">This month's charges</p>
+        <div class="leg" id="wusage"></div>
       </div>
       <div class="card">
         <h2>How the leads are performing</h2>
@@ -210,6 +212,7 @@ body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Ro
     $('wused').textContent = usd(w.usedThisMonth); $('wowed').textContent = usd(w.owed);
     $('wadded').textContent = usd((w.topups || []).reduce((a, t) => a + t.amount, 0));
     $('walletcap').textContent = ((w.balance || 0) < 5 ? 'Low balance: top up in the portal to keep dialing. ' : '') + 'Checked ' + fmtShort(w.checked);
+    $('wusage').replaceChildren(...(w.usage || []).map((u) => { const r = el('div', 'r'); const dot = el('span', 'd'); dot.style.background = /number/i.test(u.item) ? '#2f6fb0' : 'var(--seg)'; r.append(dot, el('span', '', u.item + (u.units != null && !/number/i.test(u.item) ? ' · ' + u.units : '')), el('b', '', usd(u.cost))); return r; }));
     $('payback').textContent = pct(pb);
     requestAnimationFrame(() => { $('paybar').style.width = Math.min(1, Math.max(0, pb)) * 100 + '%'; });
     $('coming').textContent = usd((s.owed || 0) + (s.uw || 0) + (s.backend || 0));
@@ -221,7 +224,7 @@ body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Ro
     $('sales').textContent = String(s.sales); $('cps').textContent = usd(s.cps); $('cpl').textContent = usd(s.cpl);
 
     const items = [];
-    (d.spend || []).forEach((r) => items.push({d: r.date, node: tx(r.vendor, r.leads + ' leads · ' + r.type, '-' + usd(r.total))}));
+    (d.spend || []).forEach((r) => items.push({d: r.date, node: tx(r.vendor, (r.leads == null ? '' : r.leads + ' leads · ') + r.type, '-' + usd(r.total))}));
     ((d.dialer || {}).topups || []).forEach((t) => items.push({d: t.date, node: tx('GBG Dialer', 'Wallet top-up', '-' + usd(t.amount))}));
     (d.payments || []).forEach((r) => items.push({d: r.date, node: tx(r.client, 'Commission · ' + r.carrier, '+' + usd(r.amount), 'in', el('small', '', r.fromLeads ? 'From leads' : 'Not from leads'))}));
     items.sort((a, b) => (b.d || '').localeCompare(a.d || ''));
