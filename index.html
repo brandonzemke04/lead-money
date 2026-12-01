@@ -62,6 +62,8 @@ body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Ro
 .lock p{color:var(--muted);font-size:14px;margin:0 0 18px}
 .lock input{width:100%;font:inherit;font-size:17px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-align:center}
 .lock button{width:100%;font:inherit;font-size:17px;font-weight:600;padding:14px;border-radius:14px;border:0;background:#13573f;color:#fff;margin-top:10px;cursor:pointer}
+.lock input+input{margin-top:10px}
+.lock #user{color:var(--muted);font-size:14px;padding:10px 16px}
 .lock .err{color:var(--bad);font-size:14px;min-height:20px;margin-top:10px}
 .small-btn{font:inherit;font-size:13px;color:var(--muted);background:none;border:0;text-decoration:underline;cursor:pointer;padding:8px}
 [hidden]{display:none!important}
@@ -70,11 +72,12 @@ body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Ro
 <body>
 <div class="wrap">
   <section id="lock" class="lock" hidden>
-    <form class="box" id="lockForm">
+    <form class="box" id="lockForm" method="post" action="./" autocomplete="on">
       <img src="icon-192.png" alt="">
       <h1>Lead Money</h1>
-      <p>Enter your passcode. You only need to do this once on this phone.</p>
-      <input id="pass" type="password" autocomplete="current-password" placeholder="Passcode" aria-label="Passcode">
+      <p>Tap the passcode box and pick your saved password, or type it once and let your phone save it.</p>
+      <input id="user" name="username" type="text" autocomplete="username" value="Lead Money" aria-label="Account" readonly>
+      <input id="pass" name="password" type="password" autocomplete="current-password" placeholder="Passcode" aria-label="Passcode">
       <button type="submit" id="unlockBtn">Unlock</button>
       <div class="err" id="err"></div>
     </form>
@@ -218,7 +221,7 @@ body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Ro
     $('sales').textContent = String(s.sales); $('cps').textContent = usd(s.cps); $('cpl').textContent = usd(s.cpl);
 
     const items = [];
-    (d.spend || []).forEach((r) => items.push({d: r.date, node: tx(r.vendor, (r.leads == null ? '' : r.leads + ' leads · ') + r.type, '-' + usd(r.total))}));
+    (d.spend || []).forEach((r) => items.push({d: r.date, node: tx(r.vendor, r.leads + ' leads · ' + r.type, '-' + usd(r.total))}));
     ((d.dialer || {}).topups || []).forEach((t) => items.push({d: t.date, node: tx('GBG Dialer', 'Wallet top-up', '-' + usd(t.amount))}));
     (d.payments || []).forEach((r) => items.push({d: r.date, node: tx(r.client, 'Commission · ' + r.carrier, '+' + usd(r.amount), 'in', el('small', '', r.fromLeads ? 'From leads' : 'Not from leads'))}));
     items.sort((a, b) => (b.d || '').localeCompare(a.d || ''));
@@ -231,13 +234,17 @@ body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Ro
     $('policies').replaceChildren(...pol.map((p) => { const sm = el('small'); sm.append(el('span', 'pill ' + tone(p.status), p.status || 'No status')); return tx(p.client, p.carrier + ' · ' + (p.fromLeads ? 'From leads' : 'Not from leads'), p.commission == null ? '—' : usd(p.commission), '', sm); }));
   }
 
+  function saveCred(pass) {
+    try { if (window.PasswordCredential) navigator.credentials.store(new PasswordCredential({id: 'Lead Money', password: pass, name: 'Lead Money'})).catch(() => {}); } catch (e) {}
+    try { history.replaceState(null, '', location.pathname + '#unlocked'); } catch (e) {}
+  }
   function showApp() { $('lock').hidden = true; $('app').hidden = false; $('tabs').hidden = false; }
   function showLock(msg) { $('app').hidden = true; $('tabs').hidden = true; $('lock').hidden = false; $('err').textContent = msg || ''; }
 
   async function load(pass, fromForm) {
     let blob, keyBlob;
     try { blob = await getJSON('data.enc.json'); keyBlob = await getJSON('key.enc.json'); } catch (e) { showLock('Can\'t reach the data right now. Check your connection.'); return; }
-    try { const data = await decrypt(blob, keyBlob, pass); store.set(pass); render(data); showApp(); }
+    try { const data = await decrypt(blob, keyBlob, pass); store.set(pass); render(data); showApp(); if (fromForm) saveCred(pass); }
     catch (e) { store.del(); showLock(fromForm ? 'That passcode didn\'t work.' : 'Enter your passcode to unlock.'); }
   }
 
