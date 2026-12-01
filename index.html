@@ -218,7 +218,7 @@ body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Ro
     $('sales').textContent = String(s.sales); $('cps').textContent = usd(s.cps); $('cpl').textContent = usd(s.cpl);
 
     const items = [];
-    (d.spend || []).forEach((r) => items.push({d: r.date, node: tx(r.vendor, r.leads + ' leads · ' + r.type, '-' + usd(r.total))}));
+    (d.spend || []).forEach((r) => items.push({d: r.date, node: tx(r.vendor, (r.leads == null ? '' : r.leads + ' leads · ') + r.type, '-' + usd(r.total))}));
     ((d.dialer || {}).topups || []).forEach((t) => items.push({d: t.date, node: tx('GBG Dialer', 'Wallet top-up', '-' + usd(t.amount))}));
     (d.payments || []).forEach((r) => items.push({d: r.date, node: tx(r.client, 'Commission · ' + r.carrier, '+' + usd(r.amount), 'in', el('small', '', r.fromLeads ? 'From leads' : 'Not from leads'))}));
     items.sort((a, b) => (b.d || '').localeCompare(a.d || ''));
