@@ -155,16 +155,27 @@ body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Ro
   const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const store = {get: () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } }, set: (v) => { try { localStorage.setItem(KEY, v); } catch (e) {} }, del: () => { try { localStorage.removeItem(KEY); } catch (e) {} }};
 
-  async function decrypt(blob, pass) {
-    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+  const te = new TextEncoder();
+  async function pbkdfOpen(blob, pass) {
+    const base = await crypto.subtle.importKey('raw', te.encode(pass), 'PBKDF2', false, ['deriveKey']);
     const key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: b64(blob.salt), iterations: blob.iter, hash: 'SHA-256'}, base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+    return crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(blob.iv)}, key, b64(blob.ct));
+  }
+  async function decrypt(blob, keyBlob, pass) {
+    const jwk = JSON.parse(new TextDecoder().decode(await pbkdfOpen(keyBlob, pass)));
+    const ec = {name: 'ECDH', namedCurve: 'P-256'};
+    const priv = await crypto.subtle.importKey('jwk', jwk, ec, false, ['deriveBits']);
+    const epk = await crypto.subtle.importKey('raw', b64(blob.epk), ec, false, []);
+    const bits = await crypto.subtle.deriveBits({name: 'ECDH', public: epk}, priv, 256);
+    const hk = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: te.encode('lead-money v2')}, hk, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
     const pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(blob.iv)}, key, b64(blob.ct));
     return JSON.parse(new TextDecoder().decode(pt));
   }
-  async function getBlob() {
-    const r = await fetch('data.enc.json?t=' + Date.now(), {cache: 'no-store'}).catch(() => null);
+  async function getJSON(name) {
+    const r = await fetch(name + '?t=' + Date.now(), {cache: 'no-store'}).catch(() => null);
     if (r && r.ok) return r.json();
-    const c = await caches.match('data.enc.json', {ignoreSearch: true}).catch(() => null);
+    const c = await caches.match(name, {ignoreSearch: true}).catch(() => null);
     if (c) return c.json();
     throw new Error('offline');
   }
@@ -224,9 +235,9 @@ body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Ro
   function showLock(msg) { $('app').hidden = true; $('tabs').hidden = true; $('lock').hidden = false; $('err').textContent = msg || ''; }
 
   async function load(pass, fromForm) {
-    let blob;
-    try { blob = await getBlob(); } catch (e) { showLock('Can\'t reach the data right now. Check your connection.'); return; }
-    try { const data = await decrypt(blob, pass); store.set(pass); render(data); showApp(); }
+    let blob, keyBlob;
+    try { blob = await getJSON('data.enc.json'); keyBlob = await getJSON('key.enc.json'); } catch (e) { showLock('Can\'t reach the data right now. Check your connection.'); return; }
+    try { const data = await decrypt(blob, keyBlob, pass); store.set(pass); render(data); showApp(); }
     catch (e) { store.del(); showLock(fromForm ? 'That passcode didn\'t work.' : 'Enter your passcode to unlock.'); }
   }
 
