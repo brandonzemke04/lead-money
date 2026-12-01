@@ -86,9 +86,9 @@ body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Ro
   <main id="app" hidden>
     <div class="top"><h1>Lead Money</h1><div class="upd">Updated<br><span id="updated">—</span></div></div>
     <div class="hero">
-      <div class="k">Net after lead + dialer spend</div>
+      <div class="k">Net after all spend</div>
       <div class="bal" id="net">—</div>
-      <div class="s">Everything you've been paid minus what you've spent on leads and the dialer</div>
+      <div class="s">Everything you've been paid minus leads, dialer and business costs</div>
       <div class="io">
         <div><div class="k">Money in</div><div class="v" id="income">—</div></div>
         <div><div class="k">Money out</div><div class="v" id="spend">—</div><div class="k" id="outsplit" style="margin-top:2px;font-size:11px"></div></div>
@@ -118,7 +118,7 @@ body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Ro
       </div>
       <div class="card">
         <h2>How the leads are performing</h2>
-        <p class="cap">Only sales from leads count here. ROI includes dialer spend.</p>
+        <p class="cap">Only sales from leads count here. ROI includes dialer and business costs.</p>
         <div class="stats">
           <div><div class="l">ROI so far</div><div class="v" id="roi">—</div></div>
           <div><div class="l">Projected ROI</div><div class="v" id="projroi">—</div></div>
@@ -132,7 +132,7 @@ body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Ro
     </section>
 
     <section data-pane="activity" hidden>
-      <div class="card"><h2>Activity</h2><p class="cap">Lead purchases, dialer top-ups and commission payments, newest first</p><div id="activity"></div></div>
+      <div class="card"><h2>Activity</h2><p class="cap">Lead purchases, dialer top-ups, business costs and commission payments, newest first</p><div id="activity"></div></div>
     </section>
 
     <section data-pane="policies" hidden>
@@ -203,9 +203,9 @@ body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Ro
     $('updated').textContent = fmtShort(d.updated);
     $('net').textContent = (s.net > 0 ? '+' : '') + usd(s.net);
     $('income').textContent = usd(s.income);
-    const out = (s.spend || 0) + (s.dialer || 0);
+    const out = (s.spend || 0) + (s.dialer || 0) + (s.other || 0);
     $('spend').textContent = usd(out);
-    $('outsplit').textContent = 'Leads ' + usd(s.spend) + ' · Dialer ' + usd(s.dialer || 0);
+    $('outsplit').textContent = 'Leads ' + usd(s.spend) + ' · Dialer ' + usd(s.dialer || 0) + ' · Other ' + usd(s.other || 0);
     const pb = out ? s.income / out : 0;
     const w = d.dialer || {};
     $('wbal').textContent = usd(w.balance); $('wbal').style.color = (w.balance || 0) < 5 ? 'var(--bad)' : '';
@@ -226,6 +226,7 @@ body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Ro
     const items = [];
     (d.spend || []).forEach((r) => items.push({d: r.date, node: tx(r.vendor, (r.leads == null ? '' : r.leads + ' leads · ') + r.type, '-' + usd(r.total))}));
     ((d.dialer || {}).topups || []).forEach((t) => items.push({d: t.date, node: tx('GBG Dialer', 'Wallet top-up', '-' + usd(t.amount))}));
+    (d.costs || []).forEach((c) => items.push({d: c.date, node: tx(c.vendor, c.category + (c.note ? ' · ' + c.note : ''), '-' + usd(c.amount))}));
     (d.payments || []).forEach((r) => items.push({d: r.date, node: tx(r.client, 'Commission · ' + r.carrier, '+' + usd(r.amount), 'in', el('small', '', r.fromLeads ? 'From leads' : 'Not from leads'))}));
     items.sort((a, b) => (b.d || '').localeCompare(a.d || ''));
     const act = []; let last = null;
