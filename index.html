@@ -67,27 +67,9 @@ body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Ro
 .lock .err{color:var(--bad);font-size:14px;min-height:20px;margin-top:10px}
 .small-btn{font:inherit;font-size:13px;color:var(--muted);background:none;border:0;text-decoration:underline;cursor:pointer;padding:8px}
 [hidden]{display:none!important}
-.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.acts button{font:inherit;font-size:15px;font-weight:600;min-height:52px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
-.acts button svg{width:20px;height:20px}
-.acts .paid{background:#13573f;border-color:#13573f;color:#fff}
-dialog.sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:92svh;border-radius:24px 24px 0 0;background:var(--panel);color:var(--ink);overflow:auto}
-dialog.sheet::backdrop{background:rgba(0,0,0,.45)}
-.sheet form{padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
-.sheet h2{font-size:20px;margin:0 0 2px}
-.sheet .cap{margin-bottom:14px}
-.sheet label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
-.sheet input,.sheet select,.sheet textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-.sheet textarea{min-height:64px;resize:vertical}
-.sheet .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.sheet .chk{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:15px;color:var(--ink)}
-.sheet .chk input{width:22px;height:22px}
-.sheet .btns{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:18px}
-.sheet .btns button{font:inherit;font-size:16px;font-weight:600;min-height:50px;border-radius:14px;border:1px solid var(--line);background:var(--seg);color:var(--ink);cursor:pointer}
-.sheet .btns button[type=submit]{background:#13573f;border-color:#13573f;color:#fff}
-.sheet .err{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
-.pend{border:1px dashed var(--warn);border-radius:16px;padding:4px 12px;margin-top:12px}
-.pend .tx .x{display:block;margin-left:auto;font:inherit;font-size:12px;font-weight:400;color:var(--muted);background:none;border:0;text-decoration:underline;cursor:pointer;padding:4px 0 0}
+.updbtn{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;min-height:56px;border-radius:16px;background:#13573f;color:#fff;font-size:17px;font-weight:600;text-decoration:none}
+.updbtn svg{width:22px;height:22px}
+.updbtn:active{transform:scale(.98)}
 </style>
 </head>
 <body>
@@ -116,11 +98,8 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.45)}
       </div>
       <div class="pb"><div class="k">Spend paid back: <span id="payback">—</span></div><div class="tr"><div class="fl" id="paybar"></div></div></div>
     </div>
-    <div class="acts">
-      <button type="button" id="openSpend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Log spend</button>
-      <button type="button" class="paid" id="openPaid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M17 6.5c0-1.9-2.2-3-5-3s-5 1.1-5 3.2c0 4.8 10 2.6 10 7.6 0 2.1-2.2 3.2-5 3.2s-5-1.1-5-3"/></svg>Got paid</button>
-    </div>
-    <div class="pend" id="pending" hidden></div>
+    <a class="updbtn" id="updBtn" href="https://claude.ai/artifact/FUCNKnvLSQragQZFqA3Awc" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>Update now</a>
+    <p class="note" style="text-align:center;margin-top:8px">Claude checks your email, the portal and the dialer, then refreshes this app. Takes about 5–10 minutes.</p>
 
     <section data-pane="overview">
       <div class="card">
@@ -169,66 +148,6 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.45)}
   </main>
 </div>
 
-<dialog class="sheet" id="spendSheet">
-  <form id="spendForm" novalidate>
-    <h2>Log spend</h2>
-    <p class="cap">Opens an email to yourself. Tap Send, and your next update adds it to the tracker.</p>
-    <label for="sKind">What was it?</label>
-    <select id="sKind">
-      <option>Lead purchase</option>
-      <option>Dialer top-up</option>
-      <option>License</option>
-      <option>Other business cost</option>
-    </select>
-    <label for="sVendor">Paid to</label>
-    <input id="sVendor" list="vendors" autocomplete="off" placeholder="e.g. Proven Lead Solutions">
-    <datalist id="vendors"></datalist>
-    <div class="row2">
-      <div><label for="sAmount">Amount</label><input id="sAmount" inputmode="decimal" placeholder="$0.00"></div>
-      <div><label for="sDate">Date</label><input id="sDate" type="date"></div>
-    </div>
-    <div id="sLeadsWrap"><label for="sLeads">How many leads</label><input id="sLeads" inputmode="numeric" placeholder="e.g. 35"></div>
-    <label for="sNote">Details (lead type, state, anything else)</label>
-    <textarea id="sNote" placeholder="e.g. 5–6 mo mortgage protection, NC"></textarea>
-    <div class="err" id="sErr"></div>
-    <div class="btns"><button type="button" data-close>Cancel</button><button type="submit">Send to Claude</button></div>
-  </form>
-</dialog>
-
-<dialog class="sheet" id="paidSheet">
-  <form id="paidForm" novalidate>
-    <h2>Got paid</h2>
-    <p class="cap">Opens an email to yourself. Tap Send, and your next update adds it to Payments Received.</p>
-    <label for="pPolicy">Which policy?</label>
-    <select id="pPolicy"></select>
-    <div id="pOtherWrap" hidden>
-      <div class="row2">
-        <div><label for="pClient">Client</label><input id="pClient" autocomplete="off"></div>
-        <div><label for="pCarrier">Carrier</label><input id="pCarrier" autocomplete="off"></div>
-      </div>
-    </div>
-    <div class="row2">
-      <div><label for="pAmount">Amount received</label><input id="pAmount" inputmode="decimal" placeholder="$0.00"></div>
-      <div><label for="pDate">Date received</label><input id="pDate" type="date"></div>
-    </div>
-    <label for="pKind">What was it?</label>
-    <select id="pKind">
-      <option>Advance (75%)</option>
-      <option>Back end (25%)</option>
-      <option>Other commission</option>
-    </select>
-    <label for="pThrough">Paid through</label>
-    <select id="pThrough">
-      <option>Own contract</option>
-      <option>Another agent's contract</option>
-    </select>
-    <label class="chk"><input type="checkbox" id="pLeads"> From my leads (count in ROI)</label>
-    <label for="pNote">Notes</label>
-    <textarea id="pNote" placeholder="Optional"></textarea>
-    <div class="err" id="pErr"></div>
-    <div class="btns"><button type="button" data-close>Cancel</button><button type="submit">Send to Claude</button></div>
-  </form>
-</dialog>
 
 <nav class="tabs" id="tabs" hidden role="tablist">
   <button data-tab="overview" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Overview</button>
@@ -325,109 +244,6 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.45)}
     $('policies').replaceChildren(...pol.map((p) => { const sm = el('small'); sm.append(el('span', 'pill ' + tone(p.status), p.status || 'No status')); return tx(p.client, p.carrier + ' · ' + (p.fromLeads ? 'From leads' : 'Not from leads'), p.commission == null ? '—' : usd(p.commission), '', sm); }));
   }
 
-  // ---- "Log spend" / "Got paid": compose an email to yourself that the daily update reads ----
-  let cur = null;
-  const PKEY = 'leadmoney.pending';
-  const pend = {get: () => { try { return JSON.parse(localStorage.getItem(PKEY) || '[]'); } catch (e) { return []; } }, set: (v) => { try { localStorage.setItem(PKEY, JSON.stringify(v)); } catch (e) {} }};
-  const pad = (n) => String(n).padStart(2, '0');
-  const todayLocal = () => { const t = new Date(); return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); };
-  const newId = () => { const t = new Date(); return 'LM-' + t.getFullYear() + pad(t.getMonth() + 1) + pad(t.getDate()) + '-' + pad(t.getHours()) + pad(t.getMinutes()) + pad(t.getSeconds()); };
-  const money = (v) => { const n = parseFloat(String(v || '').replace(/[$,\s]/g, '')); return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null; };
-
-  function renderPending() {
-    const done = new Set((cur && cur.entries) || []);
-    const list = pend.get().filter((p) => !done.has(p.id));
-    pend.set(list);
-    const box = $('pending');
-    if (!list.length) { box.hidden = true; box.replaceChildren(); return; }
-    const kids = [el('div', 'day', 'Sent to Claude · added at your next update')];
-    list.slice().reverse().forEach((p) => {
-      const x = el('button', 'x', 'Remove'); x.type = 'button';
-      x.addEventListener('click', () => { pend.set(pend.get().filter((q) => q.id !== p.id)); renderPending(); });
-      kids.push(tx(p.name, p.meta, p.amt, p.paid ? 'in' : '', x));
-    });
-    box.replaceChildren(...kids); box.hidden = false;
-  }
-
-  function sendEntry(subject, fields, card) {
-    const id = newId();
-    const body = ['Lead Money app entry (Claude adds this at the next update; please don\'t edit the lines below).', '', 'ID: ' + id]
-      .concat(fields.filter(([, v]) => v !== '' && v != null).map(([k, v]) => k + ': ' + String(v).replace(/\s*\n\s*/g, ' ')))
-      .join('\n');
-    const to = (cur && cur.inbox) || '';
-    pend.set(pend.get().concat([Object.assign({id: id}, card)]));
-    renderPending();
-    location.href = 'mailto:' + encodeURIComponent(to) + '?subject=' + encodeURIComponent('[Lead Money] ' + subject) + '&body=' + encodeURIComponent(body);
-  }
-
-  function openSheet(id) { const d = $(id); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); }
-  function closeSheet(d) { if (d.close) d.close(); else d.removeAttribute('open'); }
-  document.querySelectorAll('dialog.sheet').forEach((d) => {
-    d.addEventListener('click', (e) => { if (e.target === d || e.target.hasAttribute('data-close')) closeSheet(d); });
-  });
-
-  $('openSpend').addEventListener('click', () => {
-    const vendors = new Set(['Proven Lead Solutions', 'Aria Insurtech', 'GBG Dialer', 'NIPR', 'RevUp Solutions', 'Sideline']);
-    if (cur) { (cur.spend || []).forEach((r) => vendors.add(r.vendor)); (cur.costs || []).forEach((r) => vendors.add(r.vendor)); }
-    $('vendors').replaceChildren(...[...vendors].map((v) => { const o = el('option'); o.value = v; return o; }));
-    $('spendForm').reset(); $('sDate').value = todayLocal(); $('sErr').textContent = '';
-    $('sLeadsWrap').hidden = false;
-    openSheet('spendSheet');
-  });
-  $('sKind').addEventListener('change', () => {
-    const k = $('sKind').value;
-    $('sLeadsWrap').hidden = k !== 'Lead purchase';
-    if (k === 'Dialer top-up') $('sVendor').value = 'GBG Dialer';
-    else if (k === 'License') $('sVendor').value = 'NIPR';
-    else if ($('sVendor').value === 'GBG Dialer' || $('sVendor').value === 'NIPR') $('sVendor').value = '';
-  });
-  $('spendForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const kind = $('sKind').value, vendor = $('sVendor').value.trim(), amt = money($('sAmount').value), date = $('sDate').value || todayLocal();
-    const leads = kind === 'Lead purchase' ? parseInt($('sLeads').value, 10) : NaN, note = $('sNote').value.trim();
-    if (!vendor) { $('sErr').textContent = 'Who did you pay?'; return; }
-    if (amt == null) { $('sErr').textContent = 'Enter the amount you paid.'; return; }
-    sendEntry('Spend: ' + usd(amt) + ' ' + vendor,
-      [['Type', 'Spend'], ['Kind', kind], ['Date', date], ['Vendor', vendor], ['Amount', amt.toFixed(2)], ['Leads', isFinite(leads) && leads > 0 ? leads : ''], ['Details', note]],
-      {name: vendor, meta: kind + (isFinite(leads) && leads > 0 ? ' · ' + leads + ' leads' : '') + ' · ' + fmtShort(date), amt: '-' + usd(amt), paid: false});
-    closeSheet($('spendSheet'));
-  });
-
-  const polKey = (p) => p.client + ' | ' + p.carrier + ' | ' + (p.submitted || '');
-  $('openPaid').addEventListener('click', () => {
-    const seen = new Set();
-    const pols = ((cur && cur.policies) || []).filter((p) => (p.ap || 0) > 0 && !seen.has(polKey(p)) && seen.add(polKey(p)));
-    const opts = pols.map((p) => { const o = el('option', '', p.client + ' · ' + p.carrier); o.value = polKey(p); return o; });
-    const pick = el('option', '', 'Choose a policy…'); pick.value = ''; pick.disabled = true; pick.setAttribute('selected', '');
-    const other = el('option', '', 'Someone else / not listed'); other.value = '__other';
-    $('pPolicy').replaceChildren(pick, ...opts, other);
-    $('paidForm').reset(); $('pDate').value = todayLocal(); $('pErr').textContent = '';
-    syncPolicy();
-    openSheet('paidSheet');
-  });
-  function syncPolicy() {
-    const k = $('pPolicy').value;
-    const p = ((cur && cur.policies) || []).find((q) => polKey(q) === k);
-    $('pOtherWrap').hidden = k !== '__other';
-    $('pLeads').checked = p ? !!p.fromLeads : false;
-    const exp = p && p.commission ? Math.round(p.commission * 0.75 * 100) / 100 : null;
-    $('pAmount').placeholder = exp ? 'Advance ≈ ' + usd(exp) : '$0.00';
-  }
-  $('pPolicy').addEventListener('change', syncPolicy);
-  $('paidForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const p = ((cur && cur.policies) || []).find((q) => polKey(q) === $('pPolicy').value);
-    if (!p && $('pPolicy').value !== '__other') { $('pErr').textContent = 'Choose which policy paid.'; return; }
-    const client = p ? p.client : $('pClient').value.trim(), carrier = p ? p.carrier : $('pCarrier').value.trim();
-    const amt = money($('pAmount').value), date = $('pDate').value || todayLocal();
-    if (!client) { $('pErr').textContent = 'Who was the client?'; return; }
-    if (amt == null) { $('pErr').textContent = 'Enter the amount you received.'; return; }
-    sendEntry('Commission: ' + usd(amt) + ' ' + client,
-      [['Type', 'Commission'], ['Date', date], ['Client', client], ['Carrier', carrier], ['Policy submitted', p ? p.submitted : ''], ['Amount', amt.toFixed(2)], ['Kind', $('pKind').value], ['Paid through', $('pThrough').value], ['From leads', $('pLeads').checked ? 'Yes' : 'No'], ['Notes', $('pNote').value.trim()]],
-      {name: client, meta: 'Commission · ' + (carrier || 'carrier not given') + ' · ' + fmtShort(date), amt: '+' + usd(amt), paid: true});
-    closeSheet($('paidSheet'));
-  });
-
   function saveCred(pass) {
     try { if (window.PasswordCredential) navigator.credentials.store(new PasswordCredential({id: 'Lead Money', password: pass, name: 'Lead Money'})).catch(() => {}); } catch (e) {}
     try { history.replaceState(null, '', location.pathname + '#unlocked'); } catch (e) {}
@@ -438,7 +254,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.45)}
   async function load(pass, fromForm) {
     let blob, keyBlob;
     try { blob = await getJSON('data.enc.json'); keyBlob = await getJSON('key.enc.json'); } catch (e) { showLock('Can\'t reach the data right now. Check your connection.'); return; }
-    try { const data = await decrypt(blob, keyBlob, pass); store.set(pass); cur = data; render(data); renderPending(); showApp(); if (fromForm) saveCred(pass); }
+    try { const data = await decrypt(blob, keyBlob, pass); store.set(pass); render(data); showApp(); if (fromForm) saveCred(pass); }
     catch (e) { store.del(); showLock(fromForm ? 'That passcode didn\'t work.' : 'Enter your passcode to unlock.'); }
   }
 
