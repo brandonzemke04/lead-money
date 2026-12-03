@@ -99,7 +99,7 @@ body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Ro
       <div class="pb"><div class="k">Spend paid back: <span id="payback">—</span></div><div class="tr"><div class="fl" id="paybar"></div></div></div>
     </div>
     <a class="updbtn" id="updBtn" href="https://claude.ai/artifact/FUCNKnvLSQragQZFqA3Awc" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>Update now</a>
-    <p class="note" style="text-align:center;margin-top:8px">Claude checks your email, the portal and the dialer, then refreshes this app. Takes about 5–10 minutes.</p>
+    <p class="note" style="text-align:center;margin-top:8px">Claude checks your email, the portal and the dialer, then refreshes this app. Takes about 2–4 minutes.</p>
 
     <section data-pane="overview">
       <div class="card">
@@ -180,10 +180,17 @@ body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Ro
     const bits = await crypto.subtle.deriveBits({name: 'ECDH', public: epk}, priv, 256);
     const hk = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
     const key = await crypto.subtle.deriveKey({name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: te.encode('lead-money v2')}, hk, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
-    const pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(blob.iv)}, key, b64(blob.ct));
+    let pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(blob.iv)}, key, b64(blob.ct));
+    if (blob.z) pt = await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     return JSON.parse(new TextDecoder().decode(pt));
   }
+  const RAW = 'https://raw.githubusercontent.com/brandonzemke04/lead-money/main/';
   async function getJSON(name) {
+    if (name === 'data.enc.json') {
+      // Newest copy straight from GitHub (ready the moment Claude commits), then the site copy.
+      const fresh = await fetch(RAW + name + '?t=' + Date.now(), {cache: 'no-store'}).catch(() => null);
+      if (fresh && fresh.ok) { try { return await fresh.json(); } catch (e) {} }
+    }
     const r = await fetch(name + '?t=' + Date.now(), {cache: 'no-store'}).catch(() => null);
     if (r && r.ok) return r.json();
     const c = await caches.match(name, {ignoreSearch: true}).catch(() => null);

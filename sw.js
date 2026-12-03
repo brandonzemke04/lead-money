@@ -1,4 +1,4 @@
-const CACHE = 'lead-money-v5';
+const CACHE = 'lead-money-v6';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'key.enc.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
